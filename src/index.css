@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+:root {
+  --cocoa-deep: #2d1818;
+  --cocoa-dark: #4a2c2a;
+  --cocoa-mid: #6b4039;
+  --cocoa-light: #8c584c;
+  --dusty-rose: #c98a94;
+  --dusty-rose-dark: #a66572;
+  --strawberry: #f49bb4;
+  --strawberry-bright: #e86b92;
+  --strawberry-soft: #ffd6e2;
+  --cream: #fff6eb;
+  --cream-warm: #f6e6d3;
+  --cream-deep: #e6ccb2;
+  --sage: #8bb08a;
+  --sage-dark: #5e8260;
+  --honey: #f2be5c;
+  --honey-dark: #b87e28;
+  --berry-red: #cf5667;
+  --sky-soft: #a8d5e5;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #3a2021;
+  background-image:
+    radial-gradient(#563132 2px, transparent 2px),
+    radial-gradient(#563132 2px, transparent 2px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+  color: var(--cocoa-deep);
+  font-family: "Handjet", monospace;
+  user-select: none;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+.pixelated {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.font-pixel {
+  font-family: "Handjet", monospace;
+  letter-spacing: 0.02em;
+}
+
+/* Crisp pixel border panel - no rounded modern SaaS blur */
+.pixel-panel {
+  background-color: var(--cream);
+  border: 3px solid var(--cocoa-deep);
+  box-shadow:
+    inset 0 0 0 3px var(--cream-warm),
+    inset 0 -3px 0 3px var(--cream-deep),
+    0 5px 0 0 rgba(45, 24, 24, 0.45);
+  border-radius: 2px;
+}
+
+.pixel-panel-rose {
+  background-color: var(--strawberry-soft);
+  border: 3px solid var(--cocoa-deep);
+  box-shadow:
+    inset 0 0 0 3px #ffe8ef,
+    inset 0 -3px 0 3px #f0b6c8,
+    0 5px 0 0 rgba(45, 24, 24, 0.45);
+  border-radius: 2px;
+}
+
+.pixel-panel-cocoa {
+  background-color: var(--cocoa-dark);
+  color: var(--cream);
+  border: 3px solid var(--cocoa-deep);
+  box-shadow:
+    inset 0 3px 0 0 var(--cocoa-mid),
+    inset 0 -3px 0 0 #381e1e,
+    0 4px 0 0 rgba(45, 24, 24, 0.5);
+  border-radius: 2px;
+}
+
+.pixel-inset {
+  background-color: var(--cream-warm);
+  border: 3px solid var(--cocoa-deep);
+  box-shadow:
+    inset 0 3px 0 0 var(--cream-deep),
+    inset 0 -2px 0 0 #fffbf5;
+  border-radius: 2px;
+}
+
+/* Crisp stepped pixel buttons */
+.pixel-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  font-family: "Handjet", monospace;
+  font-weight: 700;
+  border: 3px solid var(--cocoa-deep);
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 80ms steps(2), filter 80ms ease;
+  box-shadow:
+    inset 0 3px 0 0 rgba(255, 255, 255, 0.5),
+    inset 0 -4px 0 0 rgba(45, 24, 24, 0.22),
+    0 4px 0 0 var(--cocoa-deep);
+}
+
+.pixel-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 0 rgba(45, 24, 24, 0.2),
+    0 1px 0 0 var(--cocoa-deep);
+}
+
+.pixel-btn:focus-visible {
+  outline: 3px dashed var(--strawberry-bright);
+  outline-offset: 2px;
+}
+
+.pixel-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pixel-btn-pink {
+  background-color: var(--strawberry);
+  color: var(--cocoa-deep);
+}
+
+.pixel-btn-berry {
+  background-color: var(--strawberry-bright);
+  color: var(--cream);
+}
+
+.pixel-btn-cream {
+  background-color: var(--cream);
+  color: var(--cocoa-deep);
+}
+
+.pixel-btn-rose {
+  background-color: var(--dusty-rose);
+  color: var(--cream);
+}
+
+.pixel-btn-sage {
+  background-color: var(--sage);
+  color: var(--cocoa-deep);
+}
+
+.pixel-btn-honey {
+  background-color: var(--honey);
+  color: var(--cocoa-deep);
+}
+
+.pixel-btn-cocoa {
+  background-color: var(--cocoa-mid);
+  color: var(--cream);
+}
+
+.pixel-input {
+  width: 100%;
+  background-color: #fffbf5;
+  border: 3px solid var(--cocoa-deep);
+  box-shadow: inset 0 3px 0 0 var(--cream-deep);
+  border-radius: 2px;
+  font-family: "Handjet", monospace;
+  font-weight: 600;
+  color: var(--cocoa-deep);
+  padding: 0.4rem 0.75rem;
+  outline: none;
+}
+
+.pixel-input:focus {
+  background-color: #ffffff;
+  border-color: var(--strawberry-bright);
+}
+
+/* Custom pixel range slider */
+.pixel-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  background: var(--cream-deep);
+  border: 3px solid var(--cocoa-deep);
+  border-radius: 1px;
+  outline: none;
+}
+
+.pixel-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 24px;
+  background: var(--strawberry-bright);
+  border: 3px solid var(--cocoa-deep);
+  border-radius: 1px;
+  cursor: pointer;
+  box-shadow: inset 0 3px 0 0 rgba(255, 255, 255, 0.45);
+}
+
+.pixel-range::-moz-range-thumb {
+  width: 22px;
+  height: 24px;
+  background: var(--strawberry-bright);
+  border: 3px solid var(--cocoa-deep);
+  border-radius: 1px;
+  cursor: pointer;
+}
+
+/* Ruled notebook paper pattern for ledger & recipe book */
+.ledger-paper {
+  background-color: #fff8ee;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 29px,
+    #ebd5c1 29px,
+    #ebd5c1 31px
+  );
+}
+
+/* Subtle stepped animations */
+@keyframes pixel-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes ledger-open {
+  0% { transform: scale(0.86) rotate(-1deg); opacity: 0; }
+  60% { transform: scale(1.02) rotate(0.4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes star-pop {
+  0% { transform: scale(0.2); opacity: 0; }
+  65% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tutorial-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.animate-pixel-float {
+  animation: pixel-float 2.4s steps(4) infinite;
+}
+
+.animate-ledger-open {
+  animation: ledger-open 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-star-pop {
+  animation: star-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tutorial-bounce {
+  animation: tutorial-bounce 1.2s steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pixel-float,
+  .animate-ledger-open,
+  .animate-star-pop,
+  .animate-tutorial-bounce {
+    animation: none !important;
+  }
+}

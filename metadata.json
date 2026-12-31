@@ -1,0 +1,6 @@
+{
+  "name": "Kitty Cafe | مقهى القطط",
+  "description": "A cozy pixel-art browser cafe game where you customize your barista, care for your cat companion, brew coffee and tea, bake vanilla cupcakes, and run your cafe.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
