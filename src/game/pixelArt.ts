@@ -1134,8 +1134,11 @@ export function drawParticles(
       r(ctx, p.x, p.y + 3, 4, 1, '#fff6eb');
     } else if (p.type === 'coin' && p.text && fontsReady) {
       const hasArabic = /[\u0600-\u06FF]/.test(p.text);
-      ctx.font = 'bold 11px "Handjet", "Noto Sans Arabic", Tahoma, sans-serif';
+      ctx.font = hasArabic ? '700 11px "Cairo", sans-serif' : '700 11px "Handjet", sans-serif';
       ctx.direction = hasArabic ? 'rtl' : 'ltr';
+      if ('letterSpacing' in ctx) {
+        (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
+      }
       ctx.textAlign = 'center';
       ctx.fillStyle = OUTLINE;
       ctx.fillText(p.text, Math.round(p.x) + 1, Math.round(p.y) + 1);

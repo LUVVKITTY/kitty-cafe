@@ -270,6 +270,8 @@ export function GameView({
 
           <button
             onClick={onToggleLanguage}
+            lang={t.languageLabel === 'EN' ? 'en' : 'ar'}
+            dir={t.languageLabel === 'EN' ? 'ltr' : 'rtl'}
             className={`pixel-btn pixel-btn-honey ${
               viewport === 'compact-landscape'
                 ? 'px-2 py-0.5 min-w-[44px] min-h-[34px] text-sm'

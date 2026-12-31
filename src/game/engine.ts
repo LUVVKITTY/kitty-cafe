@@ -129,10 +129,12 @@ export class KittyCafeEngine {
 
     if (typeof document !== 'undefined' && document.fonts) {
       Promise.allSettled([
-        document.fonts.load('700 14px Handjet'),
+        document.fonts.load('700 16px "Cairo"'),
+        document.fonts.load('700 14px "Handjet"'),
         document.fonts.ready
       ]).then(() => {
         this.fontsReady = true;
+        this.render();
       });
     } else {
       this.fontsReady = true;

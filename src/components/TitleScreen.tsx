@@ -43,6 +43,8 @@ export function TitleScreen({
 
         <button
           onClick={onToggleLanguage}
+          lang={t.languageLabel === 'EN' ? 'en' : 'ar'}
+          dir={t.languageLabel === 'EN' ? 'ltr' : 'rtl'}
           className="pixel-btn pixel-btn-honey touch-target px-4 py-1.5 text-lg pointer-events-auto"
         >
           {t.languageLabel}
