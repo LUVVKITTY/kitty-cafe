@@ -16,13 +16,13 @@ export function RecipeBookModal({ t, onClose }: Props) {
   ];
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#2d1818]/60 flex items-center justify-center p-3 sm:p-6">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto pixel-panel p-4 sm:p-6 ledger-paper animate-ledger-open">
+    <div className="fixed inset-0 z-40 bg-[#2d1818]/60 flex items-center justify-center p-2 sm:p-6 safe-area-pad overflow-y-auto">
+      <div className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto pixel-panel p-3.5 sm:p-6 ledger-paper animate-ledger-open my-auto">
         <div className="flex items-center justify-between border-b-2 border-[#c98a94] pb-3 mb-4">
           <h2 className="text-3xl font-extrabold text-[#2d1818]">
             {t.recipeBookTitle}
           </h2>
-          <button onClick={onClose} className="pixel-btn pixel-btn-berry px-4 py-1.5 text-lg">
+          <button onClick={onClose} className="pixel-btn pixel-btn-berry touch-target px-4 py-1.5 text-lg">
             {t.close}
           </button>
         </div>

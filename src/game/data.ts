@@ -10,6 +10,8 @@ import {
 
 export const CANVAS_W = 480;
 export const CANVAS_H = 270;
+export const PORTRAIT_W = 270;
+export const PORTRAIT_H = 380;
 export const DAY_DURATION_SEC = 240; // 4 full minutes per day
 
 export const SKIN_TONES = [
@@ -181,11 +183,27 @@ export const STATION_RECTS: Record<'coffee' | 'tea' | 'prep' | 'oven' | 'trash' 
   catbed: { x: 400, y: 186, w: 62, h: 44 }
 };
 
-// Customer waiting positions along front of service counter
+// Customer waiting positions along front of service counter (wide/desktop)
 export const CUSTOMER_SLOTS: { x: number; y: number }[] = [
   { x: 165, y: 204 },
   { x: 235, y: 204 },
   { x: 305, y: 204 }
+];
+
+// Portrait mobile layout (270x380) — big, thumb-friendly stations at top, counter middle, customers below
+export const PORTRAIT_STATION_RECTS: Record<'coffee' | 'tea' | 'prep' | 'oven' | 'trash' | 'catbed', Rect> = {
+  coffee: { x: 8, y: 112, w: 62, h: 60 },
+  tea: { x: 74, y: 114, w: 56, h: 58 },
+  prep: { x: 134, y: 118, w: 62, h: 54 },
+  oven: { x: 200, y: 108, w: 64, h: 64 },
+  trash: { x: 10, y: 214, w: 40, h: 44 },
+  catbed: { x: 178, y: 318, w: 82, h: 54 }
+};
+
+export const PORTRAIT_CUSTOMER_SLOTS: { x: number; y: number }[] = [
+  { x: 64, y: 298 },
+  { x: 135, y: 298 },
+  { x: 206, y: 298 }
 ];
 
 export const CUSTOMER_ARCHETYPES: CustomerArchetype[] = [

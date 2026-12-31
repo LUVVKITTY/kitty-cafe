@@ -22,10 +22,13 @@ export default function App() {
 
   const t = TEXT[save.language];
 
-  // Keep <html lang/dir> synced with active language
+  // Keep <html lang/dir> and <body> synced with active language
   useEffect(() => {
+    const dir = save.language === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = save.language;
-    document.documentElement.dir = save.language === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = dir;
+    document.body.dir = dir;
+    document.body.lang = save.language;
   }, [save.language]);
 
   // Keep audio engine synced
@@ -133,7 +136,11 @@ export default function App() {
   };
 
   return (
-    <div className="w-full h-full font-pixel relative overflow-hidden">
+    <div
+      dir={save.language === 'ar' ? 'rtl' : 'ltr'}
+      lang={save.language}
+      className="w-full h-full font-pixel relative overflow-hidden"
+    >
       {screen === 'TITLE' && (
         <TitleScreen
           t={t}

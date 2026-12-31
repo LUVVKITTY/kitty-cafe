@@ -6,6 +6,10 @@ import {
   CUSTOMER_ARCHETYPES,
   CUSTOMER_SLOTS,
   DAY_DURATION_SEC,
+  PORTRAIT_CUSTOMER_SLOTS,
+  PORTRAIT_H,
+  PORTRAIT_STATION_RECTS,
+  PORTRAIT_W,
   RECIPES,
   STATION_RECTS
 } from './data';
@@ -16,7 +20,9 @@ import {
   drawFrontCounter,
   drawGirlSprite,
   drawLightingOverlay,
-  drawParticles
+  drawParticles,
+  drawPortraitCafeRoom,
+  drawPortraitFrontCounter
 } from './pixelArt';
 import {
   CatAction,
@@ -28,6 +34,7 @@ import {
   HudSnapshot,
   Particle,
   RecipeId,
+  SceneLayoutMode,
   StationState,
   TutorialStepId
 } from './types';
@@ -96,6 +103,8 @@ export class KittyCafeEngine {
   private tutorialStep: TutorialStepId | null = null;
   private lastNotice: { key: string; arg?: string; seq: number } | null = null;
   private noticeSeq = 0;
+  private fontsReady = false;
+  private layoutMode: SceneLayoutMode = 'wide';
 
   // Event handler bindings
   private handlePointerDownBound: (e: PointerEvent) => void;
@@ -105,15 +114,29 @@ export class KittyCafeEngine {
     canvas: HTMLCanvasElement,
     config: GameConfig,
     onHudUpdate: (snapshot: HudSnapshot) => void,
-    onDayEnd: (summary: DaySummary, finalMeters: CatMeters, endCoins: number) => void
+    onDayEnd: (summary: DaySummary, finalMeters: CatMeters, endCoins: number) => void,
+    initialLayout: SceneLayoutMode = 'wide'
   ) {
     this.canvas = canvas;
-    this.canvas.width = CANVAS_W;
-    this.canvas.height = CANVAS_H;
+    this.layoutMode = initialLayout;
+    this.canvas.width = this.getW();
+    this.canvas.height = this.getH();
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D context unavailable');
     this.ctx = context;
     this.ctx.imageSmoothingEnabled = false;
+    this.applyLayoutPositions();
+
+    if (typeof document !== 'undefined' && document.fonts) {
+      Promise.allSettled([
+        document.fonts.load('700 14px Handjet'),
+        document.fonts.ready
+      ]).then(() => {
+        this.fontsReady = true;
+      });
+    } else {
+      this.fontsReady = true;
+    }
 
     this.config = config;
     this.coins = config.coins;
@@ -137,6 +160,59 @@ export class KittyCafeEngine {
     this.canvas.addEventListener('pointermove', this.handlePointerMoveBound);
 
     this.emitHud();
+  }
+
+  private getW(): number {
+    return this.layoutMode === 'portrait' ? PORTRAIT_W : CANVAS_W;
+  }
+
+  private getH(): number {
+    return this.layoutMode === 'portrait' ? PORTRAIT_H : CANVAS_H;
+  }
+
+  private getStations() {
+    return this.layoutMode === 'portrait' ? PORTRAIT_STATION_RECTS : STATION_RECTS;
+  }
+
+  private getSlots() {
+    return this.layoutMode === 'portrait' ? PORTRAIT_CUSTOMER_SLOTS : CUSTOMER_SLOTS;
+  }
+
+  private getBedPos() {
+    return this.layoutMode === 'portrait' ? { x: 218, y: 344 } : { x: 430, y: 200 };
+  }
+
+  private applyLayoutPositions(): void {
+    const isPortrait = this.layoutMode === 'portrait';
+    const slots = this.getSlots();
+    const bed = this.getBedPos();
+
+    this.girlY = isPortrait ? 202 : 166;
+    this.girlX = isPortrait ? 135 : 210;
+    this.girlTargetX = this.girlX;
+
+    this.catX = bed.x;
+    this.catY = bed.y;
+    this.catTargetX = bed.x;
+    this.catTargetY = bed.y;
+
+    this.customers.forEach((c) => {
+      const slot = slots[c.slotIndex] ?? slots[0];
+      c.targetX = slot.x;
+      c.y = slot.y;
+      if (c.state === 'waiting' || c.state === 'happy') {
+        c.x = slot.x;
+      }
+    });
+  }
+
+  public setLayoutMode(next: SceneLayoutMode): void {
+    if (this.layoutMode === next) return;
+    this.layoutMode = next;
+    this.canvas.width = this.getW();
+    this.canvas.height = this.getH();
+    this.ctx.imageSmoothingEnabled = false;
+    this.applyLayoutPositions();
   }
 
   public start(): void {
@@ -228,13 +304,14 @@ export class KittyCafeEngine {
       this.spawnBurst(this.catX, this.catY - 12, 'bubble', 7);
       this.notify('noticeCatHappy');
     } else if (action === 'sleep') {
-      this.catTargetX = 430;
-      this.catTargetY = 200;
+      const bed = this.getBedPos();
+      this.catTargetX = bed.x;
+      this.catTargetY = bed.y;
       this.catAction = 'sleep';
       this.catActionTimer = 6.5;
       this.catMeters.energy = Math.min(100, this.catMeters.energy + 38);
       cafeAudio.purr();
-      this.spawnBurst(430, 184, 'zzz', 2);
+      this.spawnBurst(bed.x, bed.y - 18, 'zzz', 2);
       this.notify('noticeCatSleep');
     }
 
@@ -267,7 +344,9 @@ export class KittyCafeEngine {
 
   private toCanvasPoint(e: PointerEvent): { x: number; y: number } {
     const rect = this.canvas.getBoundingClientRect();
-    const targetRatio = CANVAS_W / CANVAS_H;
+    const w = this.getW();
+    const h = this.getH();
+    const targetRatio = w / h;
     const rectRatio = rect.width / rect.height;
 
     let drawW = rect.width;
@@ -283,15 +362,15 @@ export class KittyCafeEngine {
       offsetY = (rect.height - drawH) / 2;
     }
 
-    const x = ((e.clientX - rect.left - offsetX) / drawW) * CANVAS_W;
-    const y = ((e.clientY - rect.top - offsetY) / drawH) * CANVAS_H;
+    const x = ((e.clientX - rect.left - offsetX) / drawW) * w;
+    const y = ((e.clientY - rect.top - offsetY) / drawH) * h;
     return { x, y };
   }
 
   private handlePointerMove(e: PointerEvent): void {
     const { x, y } = this.toCanvasPoint(e);
     let found: string | null = null;
-    for (const [id, r] of Object.entries(STATION_RECTS)) {
+    for (const [id, r] of Object.entries(this.getStations())) {
       if (pointInRect(x, y, r)) {
         found = id;
         break;
@@ -311,10 +390,14 @@ export class KittyCafeEngine {
       return;
     }
 
-    // 1. Check customer serve click first (body OR speech bubble!)
+    // 1. Check customer serve click first (body OR speech bubble, scaled for portrait!)
+    const isPortrait = this.layoutMode === 'portrait';
+    const hitX = isPortrait ? 30 : 18;
+    const hitTop = isPortrait ? 102 : 60;
+    const hitBottom = isPortrait ? 28 : 18;
     for (const c of this.customers) {
       if (c.state !== 'waiting') continue;
-      const hitCustomer = x >= c.x - 18 && x <= c.x + 18 && y >= c.y - 60 && y <= c.y + 18;
+      const hitCustomer = x >= c.x - hitX && x <= c.x + hitX && y >= c.y - hitTop && y <= c.y + hitBottom;
       if (hitCustomer) {
         this.tryServeCustomer(c);
         return;
@@ -322,28 +405,30 @@ export class KittyCafeEngine {
     }
 
     // 2. Check cat click (direct pet!)
-    if (x >= this.catX - 18 && x <= this.catX + 18 && y >= this.catY - 24 && y <= this.catY + 14) {
+    const catHit = isPortrait ? 30 : 18;
+    if (x >= this.catX - catHit && x <= this.catX + catHit && y >= this.catY - catHit * 1.4 && y <= this.catY + catHit) {
       this.performCatCare('pet');
       return;
     }
 
     // 3. Check stations
-    if (pointInRect(x, y, STATION_RECTS.coffee)) {
+    const rects = this.getStations();
+    if (pointInRect(x, y, rects.coffee)) {
       this.interactBrewStation('coffee');
-    } else if (pointInRect(x, y, STATION_RECTS.tea)) {
+    } else if (pointInRect(x, y, rects.tea)) {
       this.interactBrewStation('tea');
-    } else if (pointInRect(x, y, STATION_RECTS.prep)) {
+    } else if (pointInRect(x, y, rects.prep)) {
       this.interactPrepStation();
-    } else if (pointInRect(x, y, STATION_RECTS.oven)) {
+    } else if (pointInRect(x, y, rects.oven)) {
       this.interactOvenStation();
-    } else if (pointInRect(x, y, STATION_RECTS.trash)) {
+    } else if (pointInRect(x, y, rects.trash)) {
       if (this.handItem) {
-        this.girlTargetX = STATION_RECTS.trash.x + 10;
+        this.girlTargetX = rects.trash.x + rects.trash.w / 2;
         this.discardHandItem();
       } else {
         cafeAudio.click();
       }
-    } else if (pointInRect(x, y, STATION_RECTS.catbed)) {
+    } else if (pointInRect(x, y, rects.catbed)) {
       this.performCatCare('sleep');
     }
   }
@@ -351,7 +436,8 @@ export class KittyCafeEngine {
   private interactBrewStation(id: 'coffee' | 'tea'): void {
     const st = this.stations[id];
     const recipe = RECIPES[id];
-    this.girlTargetX = STATION_RECTS[id].x + 26;
+    const rect = this.getStations()[id];
+    this.girlTargetX = rect.x + rect.w / 2;
 
     if (st.stage === 'idle') {
       const speedMult = this.getBreed().bakeSpeedMultiplier;
@@ -364,7 +450,7 @@ export class KittyCafeEngine {
       this.girlAction = 'work';
       this.girlActionTimer = 0.7;
       cafeAudio.brew();
-      this.spawnBurst(STATION_RECTS[id].x + 26, STATION_RECTS[id].y + 12, 'steam', 3);
+      this.spawnBurst(rect.x + rect.w / 2, rect.y + 12, 'steam', 3);
     } else if (st.stage === 'ready_to_finish' || st.stage === 'ready') {
       if (this.handItem) {
         this.notify('noticeHandFull');
@@ -378,7 +464,7 @@ export class KittyCafeEngine {
       this.girlAction = 'happy';
       this.girlActionTimer = 0.5;
       cafeAudio.ding();
-      this.spawnBurst(STATION_RECTS[id].x + 26, STATION_RECTS[id].y + 10, 'sparkle', 3);
+      this.spawnBurst(rect.x + rect.w / 2, rect.y + 10, 'sparkle', 3);
       if (this.tutorialStep === 'finish_coffee' && id === 'coffee') {
         this.tutorialStep = 'serve_coffee';
       }
@@ -389,7 +475,8 @@ export class KittyCafeEngine {
   private interactPrepStation(): void {
     const st = this.stations.prep;
     const recipe = RECIPES.cupcake;
-    this.girlTargetX = STATION_RECTS.prep.x + 28;
+    const rect = this.getStations().prep;
+    this.girlTargetX = rect.x + rect.w / 2;
 
     if (st.stage === 'idle') {
       const speedMult = this.getBreed().bakeSpeedMultiplier;
@@ -402,7 +489,7 @@ export class KittyCafeEngine {
       this.girlAction = 'work';
       this.girlActionTimer = 0.8;
       cafeAudio.brew();
-      this.spawnBurst(STATION_RECTS.prep.x + 28, STATION_RECTS.prep.y + 8, 'crumb', 4);
+      this.spawnBurst(rect.x + rect.w / 2, rect.y + 8, 'crumb', 4);
     } else if (st.stage === 'ready') {
       if (this.handItem) {
         this.notify('noticeHandFull');
@@ -423,7 +510,8 @@ export class KittyCafeEngine {
   private interactOvenStation(): void {
     const st = this.stations.oven;
     const recipe = RECIPES.cupcake;
-    this.girlTargetX = STATION_RECTS.oven.x + 28;
+    const rect = this.getStations().oven;
+    this.girlTargetX = rect.x + rect.w / 2;
 
     if (st.stage === 'idle') {
       if (this.handItem && this.handItem.recipe === 'cupcake' && this.handItem.stage === 'batter') {
@@ -458,7 +546,7 @@ export class KittyCafeEngine {
       this.girlAction = 'happy';
       this.girlActionTimer = 0.6;
       cafeAudio.ding();
-      this.spawnBurst(STATION_RECTS.oven.x + 32, STATION_RECTS.oven.y + 16, 'sparkle', 5);
+      this.spawnBurst(rect.x + rect.w / 2, rect.y + 16, 'sparkle', 5);
     } else if (st.stage === 'burnt') {
       this.registerWaste('cupcake');
       st.stage = 'idle';
@@ -550,13 +638,14 @@ export class KittyCafeEngine {
     const basePatience = forcedPatience ?? (this.config.day === 1 ? 58 : 48);
     const maxPatienceSec = basePatience * this.getBreed().patienceMultiplier;
 
+    const slots = this.getSlots();
     this.customers.push({
       id: this.nextCustomerId++,
       archetype,
       slotIndex: openSlot,
-      x: 42,
-      y: CUSTOMER_SLOTS[openSlot].y,
-      targetX: CUSTOMER_SLOTS[openSlot].x,
+      x: this.layoutMode === 'portrait' ? -18 : 42,
+      y: slots[openSlot].y,
+      targetX: slots[openSlot].x,
       state: 'entering',
       order,
       patience: 1,
@@ -597,6 +686,8 @@ export class KittyCafeEngine {
       return;
     }
 
+    const rects = this.getStations();
+
     // Update Stations
     (['coffee', 'tea', 'prep', 'oven'] as const).forEach((id) => {
       const st = this.stations[id];
@@ -617,7 +708,7 @@ export class KittyCafeEngine {
           st.burnProgress = 1;
           st.stage = 'burnt';
           cafeAudio.miss();
-          this.spawnBurst(STATION_RECTS.oven.x + 32, STATION_RECTS.oven.y + 18, 'smoke', 4);
+          this.spawnBurst(rects.oven.x + rects.oven.w / 2, rects.oven.y + 18, 'smoke', 4);
         }
       }
     });
@@ -627,13 +718,13 @@ export class KittyCafeEngine {
     if (this.particleAccum >= 0.45) {
       this.particleAccum = 0;
       if (this.stations.coffee.stage === 'brewing' || this.stations.coffee.stage === 'ready_to_finish') {
-        this.spawnBurst(STATION_RECTS.coffee.x + 26, STATION_RECTS.coffee.y + 14, 'steam', 1);
+        this.spawnBurst(rects.coffee.x + rects.coffee.w / 2, rects.coffee.y + 14, 'steam', 1);
       }
       if (this.stations.tea.stage === 'brewing' || this.stations.tea.stage === 'ready_to_finish') {
-        this.spawnBurst(STATION_RECTS.tea.x + 12, STATION_RECTS.tea.y + 10, 'steam', 1);
+        this.spawnBurst(rects.tea.x + rects.tea.w / 2, rects.tea.y + 10, 'steam', 1);
       }
       if (this.stations.oven.stage === 'burnt') {
-        this.spawnBurst(STATION_RECTS.oven.x + 32, STATION_RECTS.oven.y + 14, 'smoke', 1);
+        this.spawnBurst(rects.oven.x + rects.oven.w / 2, rects.oven.y + 14, 'smoke', 1);
       }
       if (this.catAction === 'sleep') {
         this.spawnBurst(this.catX + 6, this.catY - 12, 'zzz', 1);
@@ -670,8 +761,13 @@ export class KittyCafeEngine {
       this.catWanderTimer -= dt;
       if (this.catWanderTimer <= 0) {
         this.catWanderTimer = 5 + Math.random() * 5;
-        this.catTargetX = 360 + Math.random() * 76;
-        this.catTargetY = 198 + Math.random() * 34;
+        if (this.layoutMode === 'portrait') {
+          this.catTargetX = 165 + Math.random() * 64;
+          this.catTargetY = 332 + Math.random() * 24;
+        } else {
+          this.catTargetX = 360 + Math.random() * 76;
+          this.catTargetY = 198 + Math.random() * 34;
+        }
       }
     }
 
@@ -753,6 +849,9 @@ export class KittyCafeEngine {
   }
 
   private render(): void {
+    const w = this.getW();
+    const h = this.getH();
+    const isPortrait = this.layoutMode === 'portrait';
     const dayProgress = Math.min(1, this.dayTimeSec / DAY_DURATION_SEC);
     const highlight =
       this.tutorialStep === 'brew_coffee' || this.tutorialStep === 'finish_coffee'
@@ -761,43 +860,64 @@ export class KittyCafeEngine {
         ? 'prep'
         : null;
 
-    this.ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-    drawCafeRoom(this.ctx, dayProgress, this.time, this.stations, highlight, this.hoverStation);
+    this.ctx.clearRect(0, 0, w, h);
 
-    // Girl Barista stands behind front service counter
-    drawGirlSprite(
-      this.ctx,
-      this.girlX,
-      this.girlY,
-      this.config.girl,
-      1.15,
-      this.time,
-      this.girlAction,
-      this.handItem
-    );
+    if (isPortrait) {
+      drawPortraitCafeRoom(this.ctx, dayProgress, this.time, this.stations, highlight, this.hoverStation);
+      drawGirlSprite(
+        this.ctx,
+        this.girlX,
+        this.girlY,
+        this.config.girl,
+        2.0,
+        this.time,
+        this.girlAction,
+        this.handItem
+      );
+      drawPortraitFrontCounter(this.ctx, this.stations, highlight, this.hoverStation, this.time);
+      this.customers.forEach((c) => {
+        drawCustomerSprite(this.ctx, c, this.time, 1.9, 1.55);
+      });
+      drawCatSprite(
+        this.ctx,
+        this.catX,
+        this.catY,
+        this.config.cat.breed,
+        this.catAction,
+        this.time,
+        2.05,
+        this.catFlip
+      );
+    } else {
+      drawCafeRoom(this.ctx, dayProgress, this.time, this.stations, highlight, this.hoverStation);
+      drawGirlSprite(
+        this.ctx,
+        this.girlX,
+        this.girlY,
+        this.config.girl,
+        1.15,
+        this.time,
+        this.girlAction,
+        this.handItem
+      );
+      drawFrontCounter(this.ctx);
+      this.customers.forEach((c) => {
+        drawCustomerSprite(this.ctx, c, this.time, 1, 1);
+      });
+      drawCatSprite(
+        this.ctx,
+        this.catX,
+        this.catY,
+        this.config.cat.breed,
+        this.catAction,
+        this.time,
+        1.18,
+        this.catFlip
+      );
+    }
 
-    // Front service counter & glass cake display case
-    drawFrontCounter(this.ctx);
-
-    // Customers standing in front of counter
-    this.customers.forEach((c) => {
-      drawCustomerSprite(this.ctx, c, this.time);
-    });
-
-    // Animated Cat Companion!
-    drawCatSprite(
-      this.ctx,
-      this.catX,
-      this.catY,
-      this.config.cat.breed,
-      this.catAction,
-      this.time,
-      1.18,
-      this.catFlip
-    );
-
-    drawParticles(this.ctx, this.particles);
-    drawLightingOverlay(this.ctx, dayProgress);
+    drawParticles(this.ctx, this.particles, this.fontsReady);
+    drawLightingOverlay(this.ctx, dayProgress, w, h);
   }
 
   private finishDay(): void {

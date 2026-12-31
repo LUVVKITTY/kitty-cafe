@@ -58,13 +58,13 @@ export function CustomizeGirl({ t, girl, onChange, onBack, onNext }: Props) {
   ];
 
   return (
-    <div className="w-full h-full flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div className="w-full h-full flex items-center justify-center p-2.5 sm:p-6 overflow-y-auto safe-area-pad">
       <div className="w-full max-w-2xl pixel-panel p-4 sm:p-6 my-auto">
         <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-[#e6ccb2]">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#2d1818]">
             {t.customizeGirl}
           </h2>
-          <button onClick={onBack} className="pixel-btn pixel-btn-cream px-3 py-1.5 text-lg">
+          <button onClick={onBack} className="pixel-btn pixel-btn-cream touch-target px-3 py-1.5 text-lg">
             {t.back}
           </button>
         </div>

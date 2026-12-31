@@ -131,6 +131,9 @@ export interface Dictionary {
   noon: string;
   afternoon: string;
   sunset: string;
+  timeAm: string;
+  timePm: string;
+  catButton: string;
   defaultGirlName: string;
   defaultCatNames: Record<'orange' | 'black' | 'white' | 'tabby', string>;
 }
@@ -279,6 +282,9 @@ export const TEXT: Record<Language, Dictionary> = {
     noon: 'ظهر',
     afternoon: 'عصر',
     sunset: 'مساء',
+    timeAm: 'ص',
+    timePm: 'م',
+    catButton: 'القطة',
     defaultGirlName: 'نور',
     defaultCatNames: {
       orange: 'مشمش',
@@ -430,6 +436,9 @@ export const TEXT: Record<Language, Dictionary> = {
     noon: 'Noon',
     afternoon: 'Afternoon',
     sunset: 'Sunset',
+    timeAm: 'AM',
+    timePm: 'PM',
+    catButton: 'Cat',
     defaultGirlName: 'Noor',
     defaultCatNames: {
       orange: 'Marmalade',

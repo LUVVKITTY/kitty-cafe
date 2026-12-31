@@ -1,5 +1,7 @@
 export type Language = 'ar' | 'en';
 
+export type SceneLayoutMode = 'wide' | 'portrait';
+
 export type ScreenMode =
   | 'TITLE'
   | 'CUSTOMIZE_GIRL'

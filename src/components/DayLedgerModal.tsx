@@ -31,10 +31,10 @@ export function DayLedgerModal({ t, summary, onNextDay, onMainMenu }: Props) {
   const isProfit = summary.netProfit >= 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#2d1818]/75 flex items-center justify-center p-3 sm:p-6">
+    <div className="fixed inset-0 z-50 bg-[#2d1818]/75 flex items-center justify-center p-2 sm:p-6 safe-area-pad overflow-y-auto">
       {/* Cocoa leather ledger book cover framing ruled cream pages */}
-      <div className="w-full max-w-lg bg-[#5e342f] border-4 border-[#2d1818] p-2 sm:p-3 shadow-[0_8px_0_0_rgba(20,10,10,0.6)] animate-ledger-open">
-        <div className="ledger-paper border-3 border-[#2d1818] p-4 sm:p-6">
+      <div className="w-full max-w-lg max-h-[94dvh] overflow-y-auto bg-[#5e342f] border-4 border-[#2d1818] p-2 sm:p-3 shadow-[0_8px_0_0_rgba(20,10,10,0.6)] animate-ledger-open my-auto">
+        <div className="ledger-paper border-3 border-[#2d1818] p-3.5 sm:p-6">
           <div className="text-center border-b-2 border-[#b87e6c] pb-2 mb-3">
             <div className="text-lg font-bold text-[#8c584c]">
               {t.ledgerDay} {summary.day}
@@ -53,7 +53,9 @@ export function DayLedgerModal({ t, summary, onNextDay, onMainMenu }: Props) {
                 }`}
               >
                 <span className="text-[#4a2c2a]">{row.label}</span>
-                <span className={row.color}>{row.value}</span>
+                <span dir="ltr" className={`inline-block tabular-nums ${row.color}`}>
+                  {row.value}
+                </span>
               </div>
             ))}
 
@@ -65,7 +67,7 @@ export function DayLedgerModal({ t, summary, onNextDay, onMainMenu }: Props) {
               <span className="text-[#2d1818]">
                 {t.ledgerNet} ({isProfit ? t.ledgerProfit : t.ledgerLoss})
               </span>
-              <span className={isProfit ? 'text-[#3d6b3b]' : 'text-[#b5374a]'}>
+              <span dir="ltr" className={`inline-block tabular-nums ${isProfit ? 'text-[#3d6b3b]' : 'text-[#b5374a]'}`}>
                 {isProfit ? `+${summary.netProfit}` : summary.netProfit}
               </span>
             </div>

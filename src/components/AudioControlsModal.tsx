@@ -11,11 +11,11 @@ interface Props {
 
 export function AudioControlsModal({ t, settings, onChange, onClose }: Props) {
   return (
-    <div className="fixed inset-0 z-50 bg-[#2d1818]/55 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm pixel-panel p-5 animate-ledger-open">
+    <div className="fixed inset-0 z-50 bg-[#2d1818]/55 flex items-center justify-center p-3 safe-area-pad overflow-y-auto">
+      <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto pixel-panel p-4 sm:p-5 animate-ledger-open my-auto">
         <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-[#e6ccb2]">
           <h3 className="text-3xl font-extrabold text-[#2d1818]">{t.audio}</h3>
-          <button onClick={onClose} className="pixel-btn pixel-btn-berry px-3 py-1 text-lg">
+          <button onClick={onClose} className="pixel-btn pixel-btn-berry touch-target px-3 py-1 text-lg">
             {t.close}
           </button>
         </div>

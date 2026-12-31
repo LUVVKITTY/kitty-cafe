@@ -2,6 +2,9 @@ import {
   CANVAS_H,
   CANVAS_W,
   CAT_BREEDS,
+  PORTRAIT_H,
+  PORTRAIT_STATION_RECTS,
+  PORTRAIT_W,
   STATION_RECTS
 } from './data';
 import {
@@ -518,7 +521,9 @@ export function drawCatSprite(
 export function drawCustomerSprite(
   ctx: CanvasRenderingContext2D,
   customer: CustomerEntity,
-  time: number
+  time: number,
+  spriteScale = 1,
+  bubbleScale = 1
 ): void {
   const { archetype, x, y, state, animTimer, order, patience, bubblePop } = customer;
   const walkBob =
@@ -528,6 +533,7 @@ export function drawCustomerSprite(
 
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(spriteScale, spriteScale);
 
   // Ground shadow
   r(ctx, -8, 12, 16, 3, 'rgba(45,24,24,0.22)');
@@ -589,13 +595,14 @@ export function drawCustomerSprite(
 
   // Order Speech Bubble & Patience Bar when waiting
   if (state === 'waiting') {
-    const scale = Math.min(1, bubblePop * 1.4);
-    const bx = Math.round(x - 13);
-    const by = Math.round(y - 54 + Math.sin(time * 3 + customer.id) * 1.5);
+    const popScale = Math.min(1, bubblePop * 1.4) * bubbleScale;
+    const bubbleOffsetY = Math.round(28 * spriteScale + 26 * bubbleScale);
+    const bx = Math.round(x);
+    const by = Math.round(y - bubbleOffsetY + Math.sin(time * 3 + customer.id) * 1.5);
 
     ctx.save();
-    ctx.translate(bx + 13, by + 13);
-    ctx.scale(scale, scale);
+    ctx.translate(bx, by + 13 * bubbleScale);
+    ctx.scale(popScale, popScale);
     ctx.translate(-13, -13);
 
     // Bubble frame with danger tint when patience is low
@@ -618,7 +625,13 @@ export function drawCustomerSprite(
 
   // Happy floating heart when served
   if (state === 'happy') {
-    drawPixelHeart(ctx, x - 3, y - 34 - (time * 12) % 10, 1, '#f06e95');
+    drawPixelHeart(
+      ctx,
+      x - 3 * spriteScale,
+      y - (34 * spriteScale) - ((time * 12) % 10),
+      Math.max(1, Math.round(spriteScale * 0.9)),
+      '#f06e95'
+    );
   }
 }
 
@@ -1093,7 +1106,11 @@ function drawStationProgress(
   }
 }
 
-export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[]): void {
+export function drawParticles(
+  ctx: CanvasRenderingContext2D,
+  particles: Particle[],
+  fontsReady = true
+): void {
   particles.forEach((p) => {
     const alpha = Math.max(0, 1 - p.life / p.maxLife);
     ctx.save();
@@ -1110,11 +1127,15 @@ export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle
       r(ctx, p.x, p.y - 2, 1, 5, p.color ?? '#ffe27a');
       r(ctx, p.x - 2, p.y, 5, 1, p.color ?? '#ffe27a');
     } else if (p.type === 'zzz') {
-      ctx.font = 'bold 9px Handjet, monospace';
-      ctx.fillStyle = '#fff6eb';
-      ctx.fillText('z', Math.round(p.x), Math.round(p.y));
-    } else if (p.type === 'coin' && p.text) {
-      ctx.font = 'bold 10px Handjet, monospace';
+      // Pure crisp pixel z glyph (no Latin character leak in Arabic mode!)
+      r(ctx, p.x, p.y, 4, 1, '#fff6eb');
+      r(ctx, p.x + 2, p.y + 1, 2, 1, '#fff6eb');
+      r(ctx, p.x + 1, p.y + 2, 2, 1, '#fff6eb');
+      r(ctx, p.x, p.y + 3, 4, 1, '#fff6eb');
+    } else if (p.type === 'coin' && p.text && fontsReady) {
+      const hasArabic = /[\u0600-\u06FF]/.test(p.text);
+      ctx.font = 'bold 11px "Handjet", "Noto Sans Arabic", Tahoma, sans-serif';
+      ctx.direction = hasArabic ? 'rtl' : 'ltr';
       ctx.textAlign = 'center';
       ctx.fillStyle = OUTLINE;
       ctx.fillText(p.text, Math.round(p.x) + 1, Math.round(p.y) + 1);
@@ -1129,12 +1150,293 @@ export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle
 }
 
 // ---------- Soft Evening Tint Overlay ----------
-export function drawLightingOverlay(ctx: CanvasRenderingContext2D, dayProgress: number): void {
+export function drawLightingOverlay(
+  ctx: CanvasRenderingContext2D,
+  dayProgress: number,
+  width = CANVAS_W,
+  height = CANVAS_H
+): void {
   if (dayProgress > 0.72) {
     const t = (dayProgress - 0.72) / 0.28;
     ctx.save();
     ctx.fillStyle = `rgba(182, 82, 98, ${t * 0.22})`;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.fillRect(0, 0, width, height);
     ctx.restore();
   }
+}
+
+// ---------- DEDICATED PORTRAIT MOBILE CAFE ROOM (270 x 380) ----------
+export function drawPortraitCafeRoom(
+  ctx: CanvasRenderingContext2D,
+  dayProgress: number,
+  time: number,
+  stations: Record<'coffee' | 'tea' | 'prep' | 'oven' | 'trash' | 'catbed', StationState>,
+  highlightStation: string | null,
+  hoverStation: string | null
+): void {
+  // 1. Back Wall
+  r(ctx, 0, 0, PORTRAIT_W, 152, '#f6e1dc');
+  for (let x = 0; x < PORTRAIT_W; x += 14) {
+    r(ctx, x, 0, 7, 102, '#efd3ce');
+  }
+  for (let x = 4; x < PORTRAIT_W; x += 22) {
+    for (let y = 12; y < 94; y += 22) {
+      r(ctx, x, y, 2, 2, '#e3bcc0');
+      r(ctx, x + 1, y - 1, 2, 2, '#e3bcc0');
+    }
+  }
+
+  // Wainscoting
+  r(ctx, 0, 100, PORTRAIT_W, 56, '#c9938e');
+  r(ctx, 0, 98, PORTRAIT_W, 4, OUTLINE);
+  r(ctx, 0, 100, PORTRAIT_W, 2, '#ecd4c6');
+
+  // 2. Wooden Floorboards covering lower cafe
+  r(ctx, 0, 156, PORTRAIT_W, PORTRAIT_H - 156, '#b98268');
+  for (let y = 156; y < PORTRAIT_H; y += 14) {
+    r(ctx, 0, y, PORTRAIT_W, 1, '#8c5b48');
+    const offset = ((y / 14) % 2) * 28;
+    for (let x = offset; x < PORTRAIT_W; x += 56) {
+      r(ctx, x, y, 1, 14, '#8c5b48');
+    }
+    r(ctx, 0, y + 2, PORTRAIT_W, 2, 'rgba(255,232,210,0.12)');
+  }
+
+  // 3. Sunlit Window (top left)
+  const skyColor =
+    dayProgress < 0.35
+      ? '#ffd8bf'
+      : dayProgress < 0.68
+      ? '#a8d5e5'
+      : dayProgress < 0.86
+      ? '#f5c28e'
+      : '#e8959d';
+  const skyTop =
+    dayProgress < 0.35
+      ? '#fce8cf'
+      : dayProgress < 0.68
+      ? '#cfeaf4'
+      : dayProgress < 0.86
+      ? '#f7d5a8'
+      : '#c97793';
+
+  outlineBox(ctx, 10, 12, 82, 72, '#fff6eb');
+  outlineBox(ctx, 15, 17, 72, 62, skyColor, '#8c5b48');
+  r(ctx, 16, 18, 70, 26, skyTop);
+  const cloudX = 18 + Math.floor((time * 4) % 44);
+  r(ctx, cloudX, 28, 18, 6, '#fff8f2');
+  r(ctx, cloudX + 4, 25, 10, 3, '#ffffff');
+  r(ctx, 16, 66, 70, 12, '#d1b3b8');
+  r(ctx, 50, 17, 3, 62, '#fff6eb');
+  r(ctx, 15, 47, 72, 3, '#fff6eb');
+  // Sheer curtains
+  r(ctx, 10, 12, 12, 70, '#fff0e6');
+  r(ctx, 80, 12, 12, 70, '#fff0e6');
+  outlineBox(ctx, 6, 82, 90, 7, '#6b4039');
+  outlineBox(ctx, 22, 72, 10, 10, '#c97864');
+  r(ctx, 24, 65, 6, 7, '#7ca37a');
+  r(ctx, 26, 63, 2, 2, '#f49bb4');
+
+  // 4. Bakery Shelves (top right)
+  outlineBox(ctx, 102, 12, 158, 76, '#6b4039');
+  r(ctx, 106, 16, 150, 68, '#4d2c28');
+  r(ctx, 106, 38, 150, 4, '#8c584c');
+  r(ctx, 106, 62, 150, 4, '#8c584c');
+  // Top jars & mugs
+  for (let i = 0; i < 4; i++) {
+    const jx = 112 + i * 16;
+    outlineBox(ctx, jx, 25, 11, 13, '#e86b92');
+    r(ctx, jx + 1, 24, 9, 3, '#fff6eb');
+    r(ctx, jx + 2, 28, 3, 6, '#f7adc2');
+  }
+  for (let i = 0; i < 3; i++) {
+    outlineBox(ctx, 184 + i * 22, 27, 13, 11, i % 2 === 0 ? '#fff6eb' : '#ffd6e2');
+  }
+  // Middle tins
+  for (let i = 0; i < 5; i++) {
+    const bx = 110 + i * 28;
+    const fill = ['#d9a273', '#8bb08a', '#f49bb4', '#f2be5c', '#c997a8'][i];
+    outlineBox(ctx, bx, 47, 20, 15, fill);
+    r(ctx, bx + 2, 45, 16, 3, '#fff6eb');
+  }
+  // Bottom pastries
+  for (let i = 0; i < 3; i++) {
+    const px = 112 + i * 48;
+    outlineBox(ctx, px, 70, 38, 12, '#a86b4c');
+    r(ctx, px + 4, 67, 12, 5, '#e8b382');
+    r(ctx, px + 20, 67, 12, 5, '#f49bb4');
+  }
+  // Trailing ivy vine
+  for (let i = 0; i < 5; i++) {
+    r(ctx, 256 - (i % 2) * 3, 16 + i * 7, 5, 5, i % 2 === 0 ? '#6e966c' : '#8bb08a');
+  }
+
+  // 5. Rear Machine Counter Spanning Full Width (big chunky touch targets!)
+  outlineBox(ctx, 2, 134, PORTRAIT_W - 4, 42, '#8c584c');
+  r(ctx, 4, 136, PORTRAIT_W - 8, 10, '#f6e4d2');
+  r(ctx, 4, 146, PORTRAIT_W - 8, 2, '#d4b59e');
+  for (let cx = 10; cx < 252; cx += 42) {
+    outlineBox(ctx, cx, 152, 34, 20, '#6b4039', '#4a2c2a');
+    r(ctx, cx + 15, 159, 4, 2, '#f2be5c');
+  }
+
+  // --- Coffee Machine (big portrait target) ---
+  const cof = PORTRAIT_STATION_RECTS.coffee;
+  drawStationGlow(ctx, cof, 'coffee', stations.coffee, highlightStation, hoverStation, time);
+  outlineBox(ctx, cof.x + 6, cof.y + 8, 50, 42, '#e6d3c7');
+  outlineBox(ctx, cof.x + 11, cof.y + 12, 40, 14, '#f49bb4');
+  r(ctx, cof.x + 26, cof.y + 15, 10, 8, OUTLINE);
+  r(ctx, cof.x + 27, cof.y + 16, 8, 6, '#fff6eb');
+  r(ctx, cof.x + 31, cof.y + 16, 1, 4, '#c94c62');
+  r(ctx, cof.x + 20, cof.y + 26, 22, 7, '#593c3a');
+  r(ctx, cof.x + 27, cof.y + 33, 8, 4, '#3a2220');
+  if (stations.coffee.stage !== 'idle') {
+    outlineBox(ctx, cof.x + 22, cof.y + 36, 18, 12, '#fff6eb');
+    if (stations.coffee.stage === 'brewing') {
+      r(ctx, cof.x + 30, cof.y + 33, 2, 5, '#6b4039');
+    }
+    if (stations.coffee.stage === 'ready_to_finish' || stations.coffee.stage === 'ready') {
+      r(ctx, cof.x + 24, cof.y + 37, 14, 3, '#8c584c');
+    }
+  }
+  drawStationProgress(ctx, cof.x + 6, cof.y - 2, 50, stations.coffee, time);
+
+  // --- Tea Kettle ---
+  const tea = PORTRAIT_STATION_RECTS.tea;
+  drawStationGlow(ctx, tea, 'tea', stations.tea, highlightStation, hoverStation, time);
+  outlineBox(ctx, tea.x + 8, tea.y + 39, 40, 8, '#4a3230');
+  if (stations.tea.stage === 'brewing') {
+    r(ctx, tea.x + 15, tea.y + 40, 26, 3, '#e87848');
+  }
+  outlineBox(ctx, tea.x + 12, tea.y + 15, 32, 26, '#f49bb4');
+  r(ctx, tea.x + 15, tea.y + 18, 7, 15, '#ffd6e2');
+  r(ctx, tea.x + 18, tea.y + 11, 20, 5, OUTLINE);
+  r(ctx, tea.x + 20, tea.y + 12, 16, 3, '#fff6eb');
+  r(ctx, tea.x + 5, tea.y + 22, 7, 6, OUTLINE);
+  r(ctx, tea.x + 6, tea.y + 23, 6, 4, '#f49bb4');
+  r(ctx, tea.x + 44, tea.y + 18, 6, 15, OUTLINE);
+  r(ctx, tea.x + 44, tea.y + 20, 4, 11, '#ffd6e2');
+  drawStationProgress(ctx, tea.x + 4, tea.y - 4, 48, stations.tea, time);
+
+  // --- Prep Table ---
+  const prep = PORTRAIT_STATION_RECTS.prep;
+  drawStationGlow(ctx, prep, 'prep', stations.prep, highlightStation, hoverStation, time);
+  outlineBox(ctx, prep.x + 4, prep.y + 14, 16, 20, '#fff4e4');
+  r(ctx, prep.x + 7, prep.y + 19, 10, 8, '#e8ccb0');
+  outlineBox(ctx, prep.x + 22, prep.y + 18, 28, 16, '#f49bb4');
+  r(ctx, prep.x + 24, prep.y + 15, 24, 5, stations.prep.stage !== 'idle' ? '#fff3d6' : '#e6d3c7');
+  r(ctx, prep.x + 40, prep.y + 6, 3, 12, '#8c584c');
+  outlineBox(ctx, prep.x + 48, prep.y + 24, 12, 10, '#fff6eb');
+  r(ctx, prep.x + 50, prep.y + 21, 4, 4, '#e85b7c');
+  r(ctx, prep.x + 54, prep.y + 21, 4, 4, '#e85b7c');
+  drawStationProgress(ctx, prep.x + 6, prep.y - 6, 50, stations.prep, time);
+
+  // --- Deck Oven ---
+  const oven = PORTRAIT_STATION_RECTS.oven;
+  drawStationGlow(ctx, oven, 'oven', stations.oven, highlightStation, hoverStation, time);
+  outlineBox(ctx, oven.x + 4, oven.y + 8, 56, 52, '#f6e4d2');
+  r(ctx, oven.x + 6, oven.y + 10, 52, 14, '#d98899');
+  for (let i = 0; i < 3; i++) {
+    r(ctx, oven.x + 12 + i * 11, oven.y + 14, 6, 6, OUTLINE);
+    r(ctx, oven.x + 13 + i * 11, oven.y + 15, 4, 4, '#fff6eb');
+  }
+  const ovenGlow =
+    stations.oven.stage === 'burnt'
+      ? '#4a3535'
+      : stations.oven.stage === 'ready'
+      ? '#f7b25e'
+      : stations.oven.stage === 'brewing'
+      ? '#eb8d44'
+      : '#5e433f';
+  outlineBox(ctx, oven.x + 9, oven.y + 28, 46, 26, ovenGlow);
+  if (stations.oven.stage !== 'idle') {
+    r(ctx, oven.x + 13, oven.y + 47, 38, 3, '#4a2c2a');
+    for (let i = 0; i < 3; i++) {
+      const cx = oven.x + 16 + i * 12;
+      const capColor =
+        stations.oven.stage === 'burnt'
+          ? '#2b2020'
+          : stations.oven.stage === 'ready'
+          ? '#f2be5c'
+          : '#e6b88a';
+      r(ctx, cx, oven.y + 39, 9, 8, capColor);
+      r(ctx, cx + 1, oven.y + 36, 7, 4, stations.oven.stage === 'ready' ? '#fff6eb' : capColor);
+    }
+  }
+  drawStationProgress(ctx, oven.x + 8, oven.y - 2, 48, stations.oven, time);
+
+  // Soft welcome mat & potted plant near bottom left
+  outlineBox(ctx, 8, 336, 66, 26, '#c97d8d', '#6b4039');
+  r(ctx, 14, 342, 54, 14, '#e3a8b5');
+  drawPottedPlant(ctx, 98, 354, time, 'monstera');
+  drawPottedPlant(ctx, 146, 356, time, 'daisy');
+
+  // Big plush Strawberry Cat Bed (bottom right)
+  const bed = PORTRAIT_STATION_RECTS.catbed;
+  drawStationGlow(ctx, bed, 'catbed', stations.catbed, highlightStation, hoverStation, time);
+  outlineBox(ctx, bed.x + 2, bed.y + 8, 76, 42, '#e8789a');
+  r(ctx, bed.x + 6, bed.y + 12, 68, 34, '#f49bb4');
+  outlineBox(ctx, bed.x + 13, bed.y + 17, 54, 24, '#fff2e6', '#c96f88');
+  r(ctx, bed.x + 18, bed.y + 21, 44, 16, '#ffe0e9');
+  r(ctx, bed.x + 34, bed.y + 42, 12, 6, OUTLINE);
+  r(ctx, bed.x + 36, bed.y + 44, 8, 3, '#ffd6e2');
+
+  // Sunbeam
+  ctx.save();
+  ctx.globalAlpha = dayProgress > 0.85 ? 0.14 : 0.15;
+  ctx.fillStyle = dayProgress > 0.78 ? '#ffbe9c' : '#fff5d6';
+  ctx.beginPath();
+  ctx.moveTo(15, 82);
+  ctx.lineTo(86, 82);
+  ctx.lineTo(175, 290);
+  ctx.lineTo(50, 290);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawPortraitFrontCounter(
+  ctx: CanvasRenderingContext2D,
+  stations: Record<'coffee' | 'tea' | 'prep' | 'oven' | 'trash' | 'catbed', StationState>,
+  highlightStation: string | null,
+  hoverStation: string | null,
+  time: number
+): void {
+  // Middle full-width service counter separating Barista (y~204) and Customers (y~298)
+  outlineBox(ctx, 2, 224, PORTRAIT_W - 4, 26, '#9a6452');
+  r(ctx, 4, 226, PORTRAIT_W - 8, 8, '#f8e6d4');
+  r(ctx, 4, 234, PORTRAIT_W - 8, 2, '#d4b59e');
+  for (let x = 8; x < PORTRAIT_W - 24; x += 32) {
+    outlineBox(ctx, x, 238, 26, 9, '#7a4b3d', '#54322a');
+  }
+
+  // Waste bin tucked on left edge of counter
+  const trash = PORTRAIT_STATION_RECTS.trash;
+  drawStationGlow(ctx, trash, 'trash', stations.trash, highlightStation, hoverStation, time);
+  outlineBox(ctx, trash.x + 5, trash.y + 10, 30, 30, '#6b4039');
+  outlineBox(ctx, trash.x + 2, trash.y + 6, 36, 7, '#8c584c');
+  r(ctx, trash.x + 12, trash.y + 16, 3, 18, '#4a2c2a');
+  r(ctx, trash.x + 18, trash.y + 16, 3, 18, '#4a2c2a');
+  r(ctx, trash.x + 24, trash.y + 16, 3, 18, '#4a2c2a');
+
+  // Cash register
+  outlineBox(ctx, 56, 206, 26, 22, '#a8cbb8');
+  r(ctx, 58, 209, 22, 7, '#4a3a3c');
+  r(ctx, 60, 210, 14, 4, '#c8f0d8');
+
+  // Glass Cake Display Case (right side of middle counter)
+  outlineBox(ctx, 198, 202, 66, 30, '#e6f5fa');
+  r(ctx, 200, 204, 62, 26, 'rgba(235, 250, 255, 0.88)');
+  r(ctx, 205, 206, 3, 16, '#ffffff');
+  r(ctx, 210, 206, 2, 12, '#ffffff');
+  r(ctx, 200, 218, 62, 2, '#b0d0dc');
+  drawRecipeIcon(ctx, 'cupcake', 204, 204, 0.85, 'ready', 0);
+  drawRecipeIcon(ctx, 'cupcake', 222, 204, 0.85, 'ready', 0);
+  drawRecipeIcon(ctx, 'cupcake', 240, 204, 0.85, 'ready', 0);
+  r(ctx, 206, 222, 11, 7, '#e86b92');
+  r(ctx, 206, 221, 11, 2, '#fff6eb');
+  r(ctx, 224, 222, 11, 7, '#c99375');
+  r(ctx, 224, 221, 11, 2, '#fff6eb');
+  r(ctx, 242, 222, 11, 7, '#f49bb4');
+  r(ctx, 242, 221, 11, 2, '#fff6eb');
 }
